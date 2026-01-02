@@ -121,7 +121,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Syntax Highlight を有効にする")
-			.setDesc("英語のみ。簡易判定で品詞を色分けします。")
+			.setDesc("英語と日本語を簡易判定で色分けします。")
 			.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings.syntaxHighlightEnabled)
@@ -214,5 +214,51 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					})
 			);
+
+		new Setting(containerEl)
+			.setName("日本語解析エンジン")
+			.setDesc("PC のローカルエンジン連携に切り替えます。")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("heuristic", "内蔵（簡易）")
+					.addOption("mecab", "MeCab")
+					.setValue(this.plugin.settings.syntaxHighlightJapaneseEngine)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightJapaneseEngine =
+							value as typeof this.plugin.settings.syntaxHighlightJapaneseEngine;
+						await this.plugin.saveSettings();
+						this.display();
+					})
+			);
+
+		const engine = this.plugin.settings.syntaxHighlightJapaneseEngine;
+
+		if (engine === "mecab") {
+			new Setting(containerEl)
+				.setName("MeCab 実行パス")
+				.setDesc("空なら mecab を使います。mecabu は非推奨です。")
+				.addText((text) =>
+					text
+						.setPlaceholder("mecab")
+						.setValue(this.plugin.settings.mecabPath)
+						.onChange(async (value) => {
+							this.plugin.settings.mecabPath = value;
+							await this.plugin.saveSettings();
+						})
+				);
+
+			new Setting(containerEl)
+				.setName("MeCab 辞書パス")
+				.setDesc("辞書フォルダのパスです。sys.dic でも可。")
+				.addText((text) =>
+					text
+						.setPlaceholder("/path/to/dic")
+						.setValue(this.plugin.settings.mecabDictionaryPath)
+						.onChange(async (value) => {
+							this.plugin.settings.mecabDictionaryPath = value;
+							await this.plugin.saveSettings();
+						})
+				);
+		}
 	}
 }
