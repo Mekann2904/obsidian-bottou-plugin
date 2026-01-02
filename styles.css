@@ -1,0 +1,23 @@
+/* /Users/mekann/obsidian/.obsidian/plugins/obsidian-bottou-plugin/styles.css */
+/* Dimming styles for Focus Fade. */
+/* It exists to style CodeMirror decorations and transitions. */
+/* Related files: src/focus/extension.ts, src/settings.ts, src/ui/settings-tab.ts */
+
+:root {
+	--focus-fade-dim-opacity: 0.4;
+	--focus-fade-dim-opacity-weak: 0.7;
+	--focus-fade-transition-ms: 120ms;
+}
+
+.cm-content .focus-fade-dim,
+.cm-content .focus-fade-dim-weak {
+	transition: opacity var(--focus-fade-transition-ms) ease;
+}
+
+.cm-content .focus-fade-dim {
+	opacity: var(--focus-fade-dim-opacity);
+}
+
+.cm-content .focus-fade-dim-weak {
+	opacity: var(--focus-fade-dim-opacity-weak);
+}
