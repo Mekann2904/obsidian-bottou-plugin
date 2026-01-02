@@ -13,6 +13,13 @@ export interface FocusFadeSettings {
 	selectionDimStrength: number;
 	applyToInactivePanes: boolean;
 	transitionMs: number;
+	syntaxHighlightEnabled: boolean;
+	syntaxHighlightAdjectives: boolean;
+	syntaxHighlightAdverbs: boolean;
+	syntaxHighlightNouns: boolean;
+	syntaxHighlightVerbs: boolean;
+	syntaxHighlightConjunctions: boolean;
+	syntaxHighlightWeakVerbs: boolean;
 }
 
 export const DEFAULT_SETTINGS: FocusFadeSettings = {
@@ -23,4 +30,11 @@ export const DEFAULT_SETTINGS: FocusFadeSettings = {
 	selectionDimStrength: 30,
 	applyToInactivePanes: false,
 	transitionMs: 120,
+	syntaxHighlightEnabled: false,
+	syntaxHighlightAdjectives: true,
+	syntaxHighlightAdverbs: true,
+	syntaxHighlightNouns: true,
+	syntaxHighlightVerbs: true,
+	syntaxHighlightConjunctions: true,
+	syntaxHighlightWeakVerbs: true,
 };

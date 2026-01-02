@@ -7,6 +7,7 @@ import { Plugin } from "obsidian";
 import { registerCommands } from "./commands";
 import { createFocusFadeExtension } from "./focus/extension";
 import { DEFAULT_SETTINGS, type FocusFadeSettings } from "./settings";
+import { createSyntaxHighlightExtension } from "./syntax/extension";
 import { FocusFadeSettingTab } from "./ui/settings-tab";
 import { SettingsBus } from "./utils/settings-bus";
 
@@ -19,6 +20,7 @@ export default class FocusFadePlugin extends Plugin {
 		this.applyCssVariables();
 
 		this.registerEditorExtension(createFocusFadeExtension(this));
+		this.registerEditorExtension(createSyntaxHighlightExtension(this));
 		this.addSettingTab(new FocusFadeSettingTab(this));
 		registerCommands(this);
 	}

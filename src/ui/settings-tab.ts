@@ -116,5 +116,91 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					})
 			);
+
+		containerEl.createEl("h2", { text: "Syntax Highlight" });
+
+		new Setting(containerEl)
+			.setName("Syntax Highlight を有効にする")
+			.setDesc("英語のみ。簡易判定で品詞を色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightEnabled)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightEnabled = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("形容詞をハイライト")
+			.setDesc("形容詞を色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightAdjectives)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightAdjectives = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("副詞をハイライト")
+			.setDesc("副詞を色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightAdverbs)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightAdverbs = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("名詞をハイライト")
+			.setDesc("名詞を色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightNouns)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightNouns = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("動詞をハイライト")
+			.setDesc("動詞を色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightVerbs)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightVerbs = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("接続詞をハイライト")
+			.setDesc("接続詞を色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightConjunctions)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightConjunctions = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("弱い動詞をハイライト")
+			.setDesc("be 動詞や have/do などを色分けします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightWeakVerbs)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightWeakVerbs = value;
+						await this.plugin.saveSettings();
+					})
+			);
 	}
 }

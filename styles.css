@@ -7,6 +7,12 @@
 	--focus-fade-dim-opacity: 0.4;
 	--focus-fade-dim-opacity-weak: 0.7;
 	--focus-fade-transition-ms: 120ms;
+	--syntax-adjective-color: #5aa469;
+	--syntax-adverb-color: #d77a33;
+	--syntax-noun-color: #3d7dd8;
+	--syntax-verb-color: #e05d5d;
+	--syntax-conjunction-color: #9c6ad6;
+	--syntax-weak-verb-color: #c97a1f;
 }
 
 .cm-content .focus-fade-dim,
@@ -23,6 +29,30 @@
 
 .cm-content .focus-fade-dim-weak {
 	opacity: var(--focus-fade-dim-opacity-weak);
+}
+
+.cm-content .syntax-adjective {
+	color: var(--syntax-adjective-color);
+}
+
+.cm-content .syntax-adverb {
+	color: var(--syntax-adverb-color);
+}
+
+.cm-content .syntax-noun {
+	color: var(--syntax-noun-color);
+}
+
+.cm-content .syntax-verb {
+	color: var(--syntax-verb-color);
+}
+
+.cm-content .syntax-conjunction {
+	color: var(--syntax-conjunction-color);
+}
+
+.cm-content .syntax-weak-verb {
+	color: var(--syntax-weak-verb-color);
 }
 
 .cm-line.focus-fade-dim-line {
