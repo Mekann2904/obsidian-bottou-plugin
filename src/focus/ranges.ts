@@ -10,7 +10,14 @@ import type { FocusFadeSettings } from "../settings";
 import type { FocusRange } from "./types";
 
 const SENTENCE_BOUNDARY = /[.!?。．？！]/;
+const LIST_ITEM_REGEX = /^(\s*)(?:[-+*]|\d+[.)])\s+/;
 const PARAGRAPH_NODES = new Set(["Paragraph"]);
+const LIST_CONTAINER_NODES = new Set([
+	"OrderedList",
+	"BulletList",
+	"List",
+	"TaskList",
+]);
 const BLOCK_NODES = new Set([
 	"ATXHeading",
 	"SetextHeading",
@@ -166,6 +173,20 @@ function getMarkdownSentenceRange(
 	state: EditorState,
 	pos: number
 ): FocusRange | null {
+	const textList = getListBlockRangeFromText(state.doc, pos);
+	if (textList) {
+		return textList;
+	}
+
+	const listContainer = findNearestNodeRange(
+		state,
+		pos,
+		LIST_CONTAINER_NODES
+	);
+	if (listContainer) {
+		return listContainer;
+	}
+
 	const paragraph = findNearestNodeRange(state, pos, PARAGRAPH_NODES);
 	if (!paragraph) {
 		const block = findNearestNodeRange(state, pos, BLOCK_NODES);
@@ -179,6 +200,20 @@ function getMarkdownParagraphRange(
 	state: EditorState,
 	pos: number
 ): FocusRange | null {
+	const textList = getListBlockRangeFromText(state.doc, pos);
+	if (textList) {
+		return textList;
+	}
+
+	const listContainer = findNearestNodeRange(
+		state,
+		pos,
+		LIST_CONTAINER_NODES
+	);
+	if (listContainer) {
+		return listContainer;
+	}
+
 	const paragraph = findNearestNodeRange(state, pos, PARAGRAPH_NODES);
 	if (paragraph) {
 		return paragraph;
@@ -204,6 +239,161 @@ function findNearestNodeRange(
 	}
 
 	return null;
+}
+
+function getListBlockRangeFromText(doc: Text, pos: number): FocusRange | null {
+	const currentLine = doc.lineAt(pos);
+	if (isBlank(currentLine.text)) {
+		return null;
+	}
+
+	const currentMatch = parseListItem(currentLine.text);
+	let anchor: { number: number; indent: number } | null = null;
+
+	if (currentMatch) {
+		anchor = { number: currentLine.number, indent: currentMatch.indent };
+	} else {
+		anchor = findListAnchorLine(doc, currentLine.number);
+		if (!anchor) {
+			return null;
+		}
+
+		const currentIndent = getIndentWidth(currentLine.text);
+		if (currentIndent <= anchor.indent) {
+			return null;
+		}
+	}
+
+	const baseIndent = anchor.indent;
+	let startLineNumber = anchor.number;
+	let endLineNumber = anchor.number;
+
+	while (startLineNumber > 1) {
+		const previous = doc.line(startLineNumber - 1);
+		if (isBlank(previous.text)) {
+			const next = doc.line(startLineNumber);
+			if (isListBlockLine(next.text, baseIndent)) {
+				startLineNumber -= 1;
+				continue;
+			}
+			break;
+		}
+
+		if (!isListBlockLine(previous.text, baseIndent)) {
+			break;
+		}
+
+		startLineNumber -= 1;
+	}
+
+	while (endLineNumber < doc.lines) {
+		const next = doc.line(endLineNumber + 1);
+		if (isBlank(next.text)) {
+			const prev = doc.line(endLineNumber);
+			const following =
+				endLineNumber + 2 <= doc.lines ? doc.line(endLineNumber + 2) : null;
+
+			if (
+				following &&
+				isListBlockLine(prev.text, baseIndent) &&
+				isListBlockLine(following.text, baseIndent)
+			) {
+				endLineNumber += 1;
+				continue;
+			}
+			break;
+		}
+
+		if (!isListBlockLine(next.text, baseIndent)) {
+			break;
+		}
+
+		endLineNumber += 1;
+	}
+
+	const start = doc.line(startLineNumber);
+	const end = doc.line(endLineNumber);
+
+	return { from: start.from, to: end.to };
+}
+
+function findListAnchorLine(
+	doc: Text,
+	lineNumber: number
+): { number: number; indent: number } | null {
+	const current = doc.line(lineNumber);
+	const currentIndent = getIndentWidth(current.text);
+
+	const currentMatch = parseListItem(current.text);
+	if (currentMatch) {
+		return { number: lineNumber, indent: currentMatch.indent };
+	}
+
+	for (let number = lineNumber - 1; number >= 1; number -= 1) {
+		const line = doc.line(number);
+		if (isBlank(line.text)) {
+			continue;
+		}
+
+		const match = parseListItem(line.text);
+		if (match) {
+			if (match.indent <= currentIndent) {
+				return { number, indent: match.indent };
+			}
+			continue;
+		}
+
+		if (getIndentWidth(line.text) <= currentIndent) {
+			break;
+		}
+	}
+
+	return null;
+}
+
+function isListBlockLine(text: string, baseIndent: number): boolean {
+	if (isBlank(text)) {
+		return false;
+	}
+
+	const match = parseListItem(text);
+	if (match) {
+		return match.indent >= baseIndent;
+	}
+
+	return getIndentWidth(text) > baseIndent;
+}
+
+function parseListItem(
+	text: string
+): { indent: number } | null {
+	const match = text.match(LIST_ITEM_REGEX);
+	if (!match) {
+		return null;
+	}
+
+	const indent = match[1]?.length ?? 0;
+	return { indent };
+}
+
+function isBlank(text: string): boolean {
+	return text.trim().length === 0;
+}
+
+function getIndentWidth(text: string): number {
+	let count = 0;
+	for (const char of text) {
+		if (char === " ") {
+			count += 1;
+			continue;
+		}
+		if (char === "\t") {
+			count += 4;
+			continue;
+		}
+		break;
+	}
+	return count;
 }
 
 function getSentenceRangeInSlice(

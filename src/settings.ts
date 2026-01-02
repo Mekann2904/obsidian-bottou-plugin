@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: FocusFadeSettings = {
 	enabled: false,
 	target: "sentence",
 	dimStrength: 60,
-	contextLines: 1,
+	contextLines: 0,
 	markdownAware: true,
 	selectionBehavior: "weaken",
 	selectionDimStrength: 30,

@@ -63,7 +63,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("前後の行数")
-			.setDesc("フォーカスの前後で維持する行数です。")
+			.setDesc("フォーカスの前後で維持する行数です（0=なし）。")
 			.addSlider((slider) =>
 				slider
 					.setLimits(0, 6, 1)
