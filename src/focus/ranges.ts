@@ -3,35 +3,70 @@
 // It exists to keep text boundary logic isolated and testable.
 // Related files: src/focus/extension.ts, src/focus/types.ts, src/settings.ts
 
-import { Text } from "@codemirror/state";
+import { EditorState, Text } from "@codemirror/state";
+import { syntaxTree } from "@codemirror/language";
+import type { SyntaxNode } from "@lezer/common";
 import type { FocusFadeSettings } from "../settings";
 import type { FocusRange } from "./types";
 
 const SENTENCE_BOUNDARY = /[.!?。．？！]/;
+const PARAGRAPH_NODES = new Set(["Paragraph"]);
+const BLOCK_NODES = new Set([
+	"ATXHeading",
+	"SetextHeading",
+	"Heading",
+	"Blockquote",
+	"ListItem",
+	"OrderedList",
+	"BulletList",
+	"TaskListItem",
+	"FencedCode",
+	"CodeBlock",
+	"HorizontalRule",
+	"Table",
+	"TableRow",
+	"TableCell",
+	"HTMLBlock",
+	"YAMLFrontmatter",
+	"Frontmatter",
+	"Callout",
+]);
 
 export function getActiveRanges(
-	doc: Text,
+	state: EditorState,
 	cursorPositions: number[],
 	settings: FocusFadeSettings
 ): FocusRange[] {
 	const ranges: FocusRange[] = [];
+	const contextLines = Math.max(0, Math.floor(settings.contextLines));
+	const doc = state.doc;
 
 	for (const pos of cursorPositions) {
+		let range: FocusRange;
 		switch (settings.target) {
 			case "line": {
-				ranges.push(getLineRange(doc, pos));
+				range = getLineRange(doc, pos);
 				break;
 			}
 			case "paragraph": {
-				ranges.push(getParagraphRange(doc, pos));
+				range = settings.markdownAware
+					? getMarkdownParagraphRange(state, pos) ?? getParagraphRange(doc, pos)
+					: getParagraphRange(doc, pos);
 				break;
 			}
 			case "sentence":
 			default: {
-				ranges.push(getSentenceRange(doc, pos));
+				range = settings.markdownAware
+					? getMarkdownSentenceRange(state, pos) ?? getSentenceRange(doc, pos)
+					: getSentenceRange(doc, pos);
 				break;
 			}
 		}
+
+		const expanded =
+			contextLines > 0 ? expandRangeByLines(doc, range, contextLines) : range;
+
+		ranges.push(expanded);
 	}
 
 	return mergeRanges(ranges);
@@ -42,20 +77,21 @@ export function mergeRanges(ranges: FocusRange[]): FocusRange[] {
 		return [];
 	}
 
-const sorted = [...ranges].sort((a, b) => a.from - b.from);
-const first = sorted[0];
-if (!first) {
-	return [];
-}
-const merged: FocusRange[] = [first];
+	const sorted = [...ranges].sort((a, b) => a.from - b.from);
+	const first = sorted[0];
+	if (!first) {
+		return [];
+	}
+
+	const merged: FocusRange[] = [first];
 
 	for (let index = 1; index < sorted.length; index += 1) {
-	const current = sorted[index];
-	const last = merged[merged.length - 1];
+		const current = sorted[index];
+		const last = merged[merged.length - 1];
 
-	if (!current || !last) {
-		continue;
-	}
+		if (!current || !last) {
+			continue;
+		}
 
 		if (current.from <= last.to) {
 			last.to = Math.max(last.to, current.to);
@@ -124,6 +160,102 @@ export function getSentenceRange(doc: Text, pos: number): FocusRange {
 		from: line.from + startIndex,
 		to: line.from + endIndex,
 	};
+}
+
+function getMarkdownSentenceRange(
+	state: EditorState,
+	pos: number
+): FocusRange | null {
+	const paragraph = findNearestNodeRange(state, pos, PARAGRAPH_NODES);
+	if (!paragraph) {
+		const block = findNearestNodeRange(state, pos, BLOCK_NODES);
+		return block ?? null;
+	}
+
+	return getSentenceRangeInSlice(state.doc, paragraph, pos);
+}
+
+function getMarkdownParagraphRange(
+	state: EditorState,
+	pos: number
+): FocusRange | null {
+	const paragraph = findNearestNodeRange(state, pos, PARAGRAPH_NODES);
+	if (paragraph) {
+		return paragraph;
+	}
+
+	const block = findNearestNodeRange(state, pos, BLOCK_NODES);
+	return block ?? null;
+}
+
+function findNearestNodeRange(
+	state: EditorState,
+	pos: number,
+	nodeNames: Set<string>
+): FocusRange | null {
+	const tree = syntaxTree(state);
+	let node: SyntaxNode | null = tree.resolveInner(pos, -1);
+
+	while (node) {
+		if (nodeNames.has(node.name)) {
+			return { from: node.from, to: node.to };
+		}
+		node = node.parent;
+	}
+
+	return null;
+}
+
+function getSentenceRangeInSlice(
+	doc: Text,
+	paragraph: FocusRange,
+	pos: number
+): FocusRange {
+	const safePos = Math.max(paragraph.from, Math.min(pos, paragraph.to));
+	const offset = safePos - paragraph.from;
+	const text = doc.sliceString(paragraph.from, paragraph.to);
+
+	let startIndex = 0;
+	for (let index = offset - 1; index >= 0; index -= 1) {
+		const char = text.charAt(index);
+		if (SENTENCE_BOUNDARY.test(char)) {
+			startIndex = index + 1;
+			break;
+		}
+	}
+
+	let endIndex = text.length;
+	for (let index = offset; index < text.length; index += 1) {
+		const char = text.charAt(index);
+		if (SENTENCE_BOUNDARY.test(char)) {
+			endIndex = index + 1;
+			break;
+		}
+	}
+
+	return {
+		from: paragraph.from + startIndex,
+		to: paragraph.from + endIndex,
+	};
+}
+
+function expandRangeByLines(
+	doc: Text,
+	range: FocusRange,
+	contextLines: number
+): FocusRange {
+	const startLine = doc.lineAt(range.from);
+	const safeEnd = range.to > range.from ? range.to - 1 : range.to;
+	const clampedEnd = Math.max(0, Math.min(safeEnd, doc.length));
+	const endLine = doc.lineAt(clampedEnd);
+
+	const startNumber = Math.max(1, startLine.number - contextLines);
+	const endNumber = Math.min(doc.lines, endLine.number + contextLines);
+
+	const expandedStart = doc.line(startNumber);
+	const expandedEnd = doc.line(endNumber);
+
+	return { from: expandedStart.from, to: expandedEnd.to };
 }
 
 export function getDimRangesForVisibleRange(

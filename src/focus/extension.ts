@@ -144,5 +144,5 @@ function resolveActiveRanges(
 	}
 
 	const cursors = selectionRanges.map((range) => range.head);
-	return getActiveRanges(view.state.doc, cursors, settings);
+	return getActiveRanges(view.state, cursors, settings);
 }

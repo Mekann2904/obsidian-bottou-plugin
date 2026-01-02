@@ -21,8 +21,8 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 		containerEl.createEl("h2", { text: "Focus Fade" });
 
 		new Setting(containerEl)
-			.setName("Enable focus fade")
-			.setDesc("Dim non-active text while writing.")
+			.setName("フォーカスフェードを有効にする")
+			.setDesc("非アクティブなテキストを減光します。")
 			.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings.enabled)
@@ -33,13 +33,13 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Focus target")
-			.setDesc("Choose the unit to keep fully visible.")
+			.setName("フォーカス対象")
+			.setDesc("強調する単位を選びます。")
 			.addDropdown((dropdown) =>
 				dropdown
-					.addOption("sentence", "Sentence")
-					.addOption("paragraph", "Paragraph")
-					.addOption("line", "Line")
+					.addOption("sentence", "文")
+					.addOption("paragraph", "段落")
+					.addOption("line", "行")
 					.setValue(this.plugin.settings.target)
 					.onChange(async (value) => {
 						this.plugin.settings.target = value as typeof this.plugin.settings.target;
@@ -48,8 +48,8 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Dim strength")
-			.setDesc("How much to fade non-active text.")
+			.setName("減光の強さ")
+			.setDesc("非アクティブ部分の暗さです。")
 			.addSlider((slider) =>
 				slider
 					.setLimits(0, 95, 5)
@@ -62,13 +62,27 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Selection behavior")
-			.setDesc("How focus behaves while selecting text.")
+			.setName("前後の行数")
+			.setDesc("フォーカスの前後で維持する行数です。")
+			.addSlider((slider) =>
+				slider
+					.setLimits(0, 6, 1)
+					.setValue(this.plugin.settings.contextLines)
+					.setDynamicTooltip()
+					.onChange(async (value) => {
+						this.plugin.settings.contextLines = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("選択中の挙動")
+			.setDesc("範囲選択中の減光の動作です。")
 			.addDropdown((dropdown) =>
 				dropdown
-					.addOption("pause", "Pause dimming")
-					.addOption("weaken", "Weaken dimming")
-					.addOption("keep", "Keep dimming")
+					.addOption("pause", "減光を停止")
+					.addOption("weaken", "減光を弱める")
+					.addOption("keep", "減光を維持")
 					.setValue(this.plugin.settings.selectionBehavior)
 					.onChange(async (value) => {
 						this.plugin.settings.selectionBehavior =
@@ -79,8 +93,8 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Weakened dim strength")
-			.setDesc("Used when selection behavior is set to weaken.")
+			.setName("弱減光の強さ")
+			.setDesc("選択中に弱める設定のときに使います。")
 			.addSlider((slider) =>
 				slider
 					.setLimits(0, 95, 5)
@@ -93,8 +107,8 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Apply to inactive panes")
-			.setDesc("Keep dimming even when the editor is not focused.")
+			.setName("非アクティブペインにも適用")
+			.setDesc("フォーカスが外れていても減光します。")
 			.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings.applyToInactivePanes)
@@ -105,8 +119,8 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Fade transition")
-			.setDesc("Fade duration in milliseconds.")
+			.setName("フェード時間")
+			.setDesc("フェードの長さ（ms）です。")
 			.addSlider((slider) =>
 				slider
 					.setLimits(0, 300, 10)
@@ -114,6 +128,18 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					.setDynamicTooltip()
 					.onChange(async (value) => {
 						this.plugin.settings.transitionMs = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("Markdown 準拠のフォーカス")
+			.setDesc("構文ブロック単位でフォーカス範囲を決めます。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.markdownAware)
+					.onChange(async (value) => {
+						this.plugin.settings.markdownAware = value;
 						await this.plugin.saveSettings();
 					})
 			);

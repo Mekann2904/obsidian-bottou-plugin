@@ -24,6 +24,7 @@
 		"jiti": "2.6.1"
 	},
 	"dependencies": {
+		"@codemirror/language": "^6.10.2",
 		"obsidian": "latest"
 	}
 }

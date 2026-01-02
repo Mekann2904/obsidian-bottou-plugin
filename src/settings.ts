@@ -11,6 +11,8 @@ export interface FocusFadeSettings {
 	enabled: boolean;
 	target: FocusTarget;
 	dimStrength: number;
+	contextLines: number;
+	markdownAware: boolean;
 	selectionBehavior: SelectionBehavior;
 	selectionDimStrength: number;
 	applyToInactivePanes: boolean;
@@ -21,6 +23,8 @@ export const DEFAULT_SETTINGS: FocusFadeSettings = {
 	enabled: false,
 	target: "sentence",
 	dimStrength: 60,
+	contextLines: 1,
+	markdownAware: true,
 	selectionBehavior: "weaken",
 	selectionDimStrength: 30,
 	applyToInactivePanes: false,
