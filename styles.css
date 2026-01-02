@@ -49,21 +49,60 @@
 .cm-line.focus-fade-active-line + .cm-blockWidget,
 .cm-line.focus-fade-active-line + .cm-embed-block,
 .cm-line.focus-fade-active-line + .cm-math-block,
-.cm-line.focus-fade-active-line + .math-block {
+.cm-line.focus-fade-active-line + .math-block,
+.cm-line.focus-fade-active-line + .internal-embed.media-embed.image-embed {
+	opacity: 1;
+	transition: opacity var(--focus-fade-transition-ms) ease;
+}
+
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .cm-blockWidget,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .cm-embed-block,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .cm-math-block,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .math-block,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .internal-embed.media-embed.image-embed,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .cm-blockWidget .image-embed,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .cm-embed-block .image-embed,
+.cm-line.focus-fade-active-line + .cm-widgetBuffer + .cm-embed-block .media-embed {
 	opacity: 1;
 	transition: opacity var(--focus-fade-transition-ms) ease;
 }
 
 .cm-line.focus-fade-dim-line + .cm-embed-block,
 .cm-line.focus-fade-dim-line + .cm-math-block,
-.cm-line.focus-fade-dim-line + .math-block {
+.cm-line.focus-fade-dim-line + .math-block,
+.cm-line.focus-fade-dim-line + .internal-embed.media-embed.image-embed {
+	opacity: var(--focus-fade-dim-opacity);
+	transition: opacity var(--focus-fade-transition-ms) ease;
+}
+
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .cm-blockWidget,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .cm-embed-block,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .cm-math-block,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .math-block,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .internal-embed.media-embed.image-embed,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .cm-blockWidget .image-embed,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .cm-embed-block .image-embed,
+.cm-line.focus-fade-dim-line + .cm-widgetBuffer + .cm-embed-block .media-embed {
 	opacity: var(--focus-fade-dim-opacity);
 	transition: opacity var(--focus-fade-transition-ms) ease;
 }
 
 .cm-line.focus-fade-dim-line-weak + .cm-embed-block,
 .cm-line.focus-fade-dim-line-weak + .cm-math-block,
-.cm-line.focus-fade-dim-line-weak + .math-block {
+.cm-line.focus-fade-dim-line-weak + .math-block,
+.cm-line.focus-fade-dim-line-weak + .internal-embed.media-embed.image-embed {
+	opacity: var(--focus-fade-dim-opacity-weak);
+	transition: opacity var(--focus-fade-transition-ms) ease;
+}
+
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .cm-blockWidget,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .cm-embed-block,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .cm-math-block,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .math-block,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .internal-embed.media-embed.image-embed,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .cm-blockWidget .image-embed,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .cm-embed-block .image-embed,
+.cm-line.focus-fade-dim-line-weak + .cm-widgetBuffer + .cm-embed-block .media-embed {
 	opacity: var(--focus-fade-dim-opacity-weak);
 	transition: opacity var(--focus-fade-transition-ms) ease;
 }
