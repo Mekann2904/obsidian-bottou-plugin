@@ -1,7 +1,7 @@
 // /Users/mekann/obsidian/.obsidian/plugins/obsidian-bottou-plugin/src/syntax/extension.ts
 // CodeMirror extension that highlights parts of speech in plain text.
 // It exists to provide an iA Writer style syntax highlight in Obsidian.
-// Related files: src/syntax/lexicon.ts, src/settings.ts, styles.css
+// Related files: src/syntax/japanese-engine.ts, src/settings.ts, styles.css
 
 import { RangeSetBuilder, type Text } from "@codemirror/state";
 import {
@@ -19,32 +19,11 @@ import {
 	shouldUseExternalJapaneseEngine,
 	type JapaneseToken,
 } from "./japanese-engine";
-import {
-	getConjunctionPhrases,
-	isAdjective,
-	isAdverb,
-	isConjunctionWord,
-	isJapaneseAdjective,
-	isJapaneseAdverb,
-	isJapaneseConjunction,
-	isJapaneseNoun,
-	isJapaneseVerb,
-	isJapaneseWeakVerb,
-	isNoun,
-	isVerb,
-	isWeakVerb,
-} from "./lexicon";
 
 export interface SyntaxHighlightApi {
 	getSettings(): FocusFadeSettings;
 	settingsBus: SettingsBus;
 }
-
-type WordToken = {
-	value: string;
-	from: number;
-	to: number;
-};
 
 type DecorationSpec = {
 	from: number;
@@ -52,11 +31,8 @@ type DecorationSpec = {
 	className: string;
 };
 
-const WORD_REGEX =
-	/[A-Za-z][A-Za-z'-]*|[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fffー]+/g;
 const INLINE_CODE_REGEX = /`+[^`]*`+/g;
 const FENCE_LINE_REGEX = /^\s*([`~]{3,})(.*)$/;
-const PROPER_NOUN_EXCEPTIONS = new Set(["the", "a", "an"]);
 
 export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 	return ViewPlugin.fromClass(
@@ -69,7 +45,6 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 			private requestId = 0;
 			private lastErrorMessage: string | null = null;
 			private lastErrorAt = 0;
-			private externalFailed = false;
 
 			constructor(view: EditorView) {
 				this.view = view;
@@ -80,8 +55,7 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 					this.decorations = buildDecorations(
 						view,
 						api.getSettings(),
-						this.externalTokens,
-						this.externalFailed
+						this.externalTokens
 					);
 					this.scheduleExternalAnalysis();
 					this.view.dispatch({ userEvent: "syntax-highlight-settings" });
@@ -94,8 +68,7 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 					this.decorations = buildDecorations(
 						update.view,
 						api.getSettings(),
-						this.externalTokens,
-						this.externalFailed
+						this.externalTokens
 					);
 					this.scheduleExternalAnalysis();
 				}
@@ -112,7 +85,6 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 				const settings = api.getSettings();
 				if (!shouldUseExternalJapaneseEngine(settings)) {
 					this.externalTokens = [];
-					this.externalFailed = false;
 					return;
 				}
 
@@ -131,12 +103,10 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 							}
 
 							this.externalTokens = tokens;
-							this.externalFailed = false;
 							this.decorations = buildDecorations(
 								this.view,
 								settings,
-								this.externalTokens,
-								this.externalFailed
+								this.externalTokens
 							);
 							this.view.dispatch({ userEvent: "syntax-highlight-external" });
 						})
@@ -145,12 +115,10 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 								return;
 							}
 							this.externalTokens = [];
-							this.externalFailed = true;
 							this.decorations = buildDecorations(
 								this.view,
 								settings,
-								this.externalTokens,
-								this.externalFailed
+								this.externalTokens
 							);
 							this.reportExternalError(error);
 						});
@@ -171,7 +139,7 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 				this.lastErrorMessage = message;
 				this.lastErrorAt = now;
 
-				new Notice(`MeCab エラー: ${message}（簡易判定に切替）`);
+				new Notice(`MeCab エラー: ${message}（日本語ハイライト停止）`);
 				console.error("MeCab error:", error);
 			}
 		},
@@ -184,17 +152,14 @@ export function createSyntaxHighlightExtension(api: SyntaxHighlightApi) {
 function buildDecorations(
 	view: EditorView,
 	settings: FocusFadeSettings,
-	externalTokens: JapaneseToken[] = [],
-	externalFailed = false
+	externalTokens: JapaneseToken[] = []
 ): DecorationSet {
 	if (!settings.syntaxHighlightEnabled) {
 		return Decoration.none;
 	}
 
 	const builder = new RangeSetBuilder<Decoration>();
-	const phrases = getConjunctionPhrases();
 	const useExternalJapanese = shouldUseExternalJapaneseEngine(settings);
-	const allowJapaneseHeuristics = !useExternalJapanese || externalFailed;
 	const externalByLine = useExternalJapanese
 		? groupTokensByLine(view.state.doc, externalTokens)
 		: new Map<number, JapaneseToken[]>();
@@ -209,14 +174,7 @@ function buildDecorations(
 			if (isFenceLine(lineText)) {
 				inFence = !inFence;
 			} else if (!inFence) {
-				const specs = getLineDecorations(
-					lineText,
-					line.from,
-					settings,
-					phrases,
-					allowJapaneseHeuristics
-				);
-				const lineSpecs = [...specs];
+				const lineSpecs: DecorationSpec[] = [];
 
 				if (useExternalJapanese) {
 					const tokens = externalByLine.get(line.number) ?? [];
@@ -266,161 +224,6 @@ function buildDecorations(
 	return builder.finish();
 }
 
-function getLineDecorations(
-	text: string,
-	lineStart: number,
-	settings: FocusFadeSettings,
-	phrases: string[][],
-	allowJapaneseHeuristics: boolean
-): DecorationSpec[] {
-	const decorations: DecorationSpec[] = [];
-	const tokens = getWordTokens(text);
-	const inlineCodeSpans = getInlineCodeSpans(text);
-	const phraseMarks = markConjunctionPhrases(tokens, phrases);
-
-	// Quick heuristic pass. Keep it simple and fast for live typing.
-	for (let index = 0; index < tokens.length; index += 1) {
-		const token = tokens[index];
-		if (!token) {
-			continue;
-		}
-
-		if (isInsideSpan(token.from, token.to, inlineCodeSpans)) {
-			continue;
-		}
-
-		const lower = token.value.toLowerCase();
-		const previous = tokens[index - 1]?.value.toLowerCase() ?? null;
-		const className = resolveClassName(
-			lower,
-			token.value,
-			previous,
-			phraseMarks[index] === true,
-			settings,
-			allowJapaneseHeuristics
-		);
-
-		if (!className) {
-			continue;
-		}
-
-		decorations.push({
-			from: lineStart + token.from,
-			to: lineStart + token.to,
-			className,
-		});
-	}
-
-	return decorations;
-}
-
-function resolveClassName(
-	lower: string,
-	raw: string,
-	previous: string | null,
-	isPhraseConjunction: boolean,
-	settings: FocusFadeSettings,
-	allowJapaneseHeuristics: boolean
-): string | null {
-	if (isJapaneseWord(raw)) {
-		if (!allowJapaneseHeuristics) {
-			return null;
-		}
-		if (!settings.syntaxHighlightJapanese) {
-			return null;
-		}
-
-		if (settings.syntaxHighlightConjunctions && isJapaneseConjunction(raw)) {
-			return "syntax-conjunction";
-		}
-
-		if (settings.syntaxHighlightWeakVerbs && isJapaneseWeakVerb(raw)) {
-			return "syntax-weak-verb";
-		}
-
-		if (settings.syntaxHighlightAdverbs && isJapaneseAdverb(raw)) {
-			return "syntax-adverb";
-		}
-
-		if (settings.syntaxHighlightAdjectives && isJapaneseAdjective(raw)) {
-			return "syntax-adjective";
-		}
-
-		if (settings.syntaxHighlightVerbs && isJapaneseVerb(raw)) {
-			return "syntax-verb";
-		}
-
-		if (settings.syntaxHighlightNouns && isJapaneseNoun(raw)) {
-			return "syntax-noun";
-		}
-
-		return null;
-	}
-
-	if (!isAsciiWord(raw)) {
-		return null;
-	}
-
-	if (
-		settings.syntaxHighlightConjunctions &&
-		(isPhraseConjunction || isConjunctionWord(lower))
-	) {
-		return "syntax-conjunction";
-	}
-
-	if (settings.syntaxHighlightWeakVerbs && isWeakVerb(lower)) {
-		return "syntax-weak-verb";
-	}
-
-	if (settings.syntaxHighlightAdverbs && isAdverb(lower)) {
-		return "syntax-adverb";
-	}
-
-	if (settings.syntaxHighlightAdjectives && isAdjective(lower)) {
-		return "syntax-adjective";
-	}
-
-	if (settings.syntaxHighlightVerbs && isVerb(lower)) {
-		return "syntax-verb";
-	}
-
-	if (settings.syntaxHighlightNouns && isNoun(lower, previous)) {
-		return "syntax-noun";
-	}
-
-	if (
-		settings.syntaxHighlightNouns &&
-		isProperNoun(raw) &&
-		!PROPER_NOUN_EXCEPTIONS.has(lower)
-	) {
-		return "syntax-noun";
-	}
-
-	return null;
-}
-
-function getWordTokens(text: string): WordToken[] {
-	const tokens: WordToken[] = [];
-	for (const match of text.matchAll(WORD_REGEX)) {
-		if (match.index === undefined) {
-			continue;
-		}
-
-		const value = match[0];
-		if (!value) {
-			continue;
-		}
-
-		tokens.push({
-			value,
-			from: match.index,
-			to: match.index + value.length,
-		});
-	}
-
-	return tokens;
-}
-
 function getInlineCodeSpans(text: string): Array<[number, number]> {
 	const spans: Array<[number, number]> = [];
 	for (const match of text.matchAll(INLINE_CODE_REGEX)) {
@@ -451,49 +254,6 @@ function isInsideSpan(
 	}
 
 	return false;
-}
-
-function markConjunctionPhrases(
-	tokens: WordToken[],
-	phrases: string[][]
-): boolean[] {
-	const marks = new Array(tokens.length).fill(false);
-	const lower = tokens.map((token) => token.value.toLowerCase());
-
-	// Mark multi-word conjunction phrases first to avoid partial matches.
-	for (const phrase of phrases) {
-		for (let index = 0; index <= tokens.length - phrase.length; index += 1) {
-			let matches = true;
-			for (let offset = 0; offset < phrase.length; offset += 1) {
-				if (lower[index + offset] !== phrase[offset]) {
-					matches = false;
-					break;
-				}
-			}
-
-			if (!matches) {
-				continue;
-			}
-
-			for (let offset = 0; offset < phrase.length; offset += 1) {
-				marks[index + offset] = true;
-			}
-		}
-	}
-
-	return marks;
-}
-
-function isAsciiWord(value: string): boolean {
-	return /^[A-Za-z]/.test(value);
-}
-
-function isProperNoun(value: string): boolean {
-	return /^[A-Z]/.test(value);
-}
-
-function isJapaneseWord(value: string): boolean {
-	return /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(value);
 }
 
 function groupTokensByLine(

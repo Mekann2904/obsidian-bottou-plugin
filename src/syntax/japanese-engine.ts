@@ -1,10 +1,9 @@
 // /Users/mekann/obsidian/.obsidian/plugins/obsidian-bottou-plugin/src/syntax/japanese-engine.ts
 // External Japanese tokenization using local binaries.
 // It exists to integrate MeCab for higher accuracy POS tagging.
-// Related files: src/syntax/extension.ts, src/syntax/lexicon.ts, src/settings.ts
+// Related files: src/syntax/extension.ts, src/settings.ts, src/ui/settings-tab.ts
 
 import type { FocusFadeSettings } from "../settings";
-import { isJapaneseWeakVerb } from "./lexicon";
 
 declare const require: NodeRequire | undefined;
 
@@ -35,7 +34,6 @@ export function shouldUseExternalJapaneseEngine(
 	return (
 		settings.syntaxHighlightEnabled &&
 		settings.syntaxHighlightJapanese &&
-		settings.syntaxHighlightJapaneseEngine !== "heuristic" &&
 		isDesktopRuntime()
 	);
 }
@@ -48,11 +46,7 @@ export async function analyzeJapaneseText(
 		return [];
 	}
 
-	if (settings.syntaxHighlightJapaneseEngine === "mecab") {
-		return analyzeWithMeCab(text, settings);
-	}
-
-	return [];
+	return analyzeWithMeCab(text, settings);
 }
 
 async function analyzeWithMeCab(
@@ -238,27 +232,13 @@ function classifyJapaneseToken(token: EngineToken): JapanesePos | null {
 	}
 
 	if (label === "動詞" || label === "助動詞") {
-		if (isWeakVerbCandidate(surface, features)) {
+		if (label === "助動詞") {
 			return "weak-verb";
 		}
 		return "verb";
 	}
 
 	return null;
-}
-
-function isWeakVerbCandidate(surface: string, features: string[]): boolean {
-	if (isJapaneseWeakVerb(surface)) {
-		return true;
-	}
-
-	for (const feature of features) {
-		if (isJapaneseWeakVerb(feature)) {
-			return true;
-		}
-	}
-
-	return false;
 }
 
 function parseMecabLine(line: string): EngineToken | null {

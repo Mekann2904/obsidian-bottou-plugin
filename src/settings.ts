@@ -21,7 +21,6 @@ export interface FocusFadeSettings {
 	syntaxHighlightConjunctions: boolean;
 	syntaxHighlightWeakVerbs: boolean;
 	syntaxHighlightJapanese: boolean;
-	syntaxHighlightJapaneseEngine: "heuristic" | "mecab";
 	mecabPath: string;
 	mecabDictionaryPath: string;
 }
@@ -42,7 +41,6 @@ export const DEFAULT_SETTINGS: FocusFadeSettings = {
 	syntaxHighlightConjunctions: true,
 	syntaxHighlightWeakVerbs: true,
 	syntaxHighlightJapanese: true,
-	syntaxHighlightJapaneseEngine: "mecab",
 	mecabPath: "",
 	mecabDictionaryPath: "",
 };

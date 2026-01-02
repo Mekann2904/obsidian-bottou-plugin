@@ -37,12 +37,6 @@ export default class FocusFadePlugin extends Plugin {
 
 	private async loadSettings(): Promise<void> {
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
-		if (
-			this.settings.syntaxHighlightJapaneseEngine !== "heuristic" &&
-			this.settings.syntaxHighlightJapaneseEngine !== "mecab"
-		) {
-			this.settings.syntaxHighlightJapaneseEngine = "mecab";
-		}
 	}
 
 	private applyCssVariables(): void {

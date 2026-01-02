@@ -121,7 +121,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Syntax Highlight を有効にする")
-			.setDesc("英語と日本語を簡易判定で色分けします。")
+			.setDesc("日本語（MeCab）だけ色分けします。")
 			.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings.syntaxHighlightEnabled)
@@ -205,7 +205,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("日本語を判定")
-			.setDesc("日本語の簡易判定を有効にします。")
+			.setDesc("MeCab を使って日本語を判定します。")
 			.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings.syntaxHighlightJapanese)
@@ -215,25 +215,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
-			.setName("日本語解析エンジン")
-			.setDesc("PC のローカルエンジン連携に切り替えます。")
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("heuristic", "内蔵（簡易）")
-					.addOption("mecab", "MeCab")
-					.setValue(this.plugin.settings.syntaxHighlightJapaneseEngine)
-					.onChange(async (value) => {
-						this.plugin.settings.syntaxHighlightJapaneseEngine =
-							value as typeof this.plugin.settings.syntaxHighlightJapaneseEngine;
-						await this.plugin.saveSettings();
-						this.display();
-					})
-			);
-
-		const engine = this.plugin.settings.syntaxHighlightJapaneseEngine;
-
-		if (engine === "mecab") {
+		if (this.plugin.settings.syntaxHighlightJapanese) {
 			new Setting(containerEl)
 				.setName("MeCab 実行パス")
 				.setDesc("空なら mecab を使います。mecabu は非推奨です。")
