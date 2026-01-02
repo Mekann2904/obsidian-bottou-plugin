@@ -202,5 +202,17 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					})
 			);
+
+		new Setting(containerEl)
+			.setName("日本語を判定")
+			.setDesc("日本語の簡易判定を有効にします。")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syntaxHighlightJapanese)
+					.onChange(async (value) => {
+						this.plugin.settings.syntaxHighlightJapanese = value;
+						await this.plugin.saveSettings();
+					})
+			);
 	}
 }

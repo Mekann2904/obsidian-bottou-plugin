@@ -20,6 +20,7 @@ export interface FocusFadeSettings {
 	syntaxHighlightVerbs: boolean;
 	syntaxHighlightConjunctions: boolean;
 	syntaxHighlightWeakVerbs: boolean;
+	syntaxHighlightJapanese: boolean;
 }
 
 export const DEFAULT_SETTINGS: FocusFadeSettings = {
@@ -37,4 +38,5 @@ export const DEFAULT_SETTINGS: FocusFadeSettings = {
 	syntaxHighlightVerbs: true,
 	syntaxHighlightConjunctions: true,
 	syntaxHighlightWeakVerbs: true,
+	syntaxHighlightJapanese: true,
 };

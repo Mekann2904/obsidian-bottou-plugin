@@ -18,6 +18,12 @@ import {
 	isAdjective,
 	isAdverb,
 	isConjunctionWord,
+	isJapaneseAdjective,
+	isJapaneseAdverb,
+	isJapaneseConjunction,
+	isJapaneseNoun,
+	isJapaneseVerb,
+	isJapaneseWeakVerb,
 	isNoun,
 	isVerb,
 	isWeakVerb,
@@ -40,7 +46,8 @@ type DecorationSpec = {
 	className: string;
 };
 
-const WORD_REGEX = /[A-Za-z][A-Za-z'-]*/g;
+const WORD_REGEX =
+	/[A-Za-z][A-Za-z'-]*|[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fffー]+/g;
 const INLINE_CODE_REGEX = /`+[^`]*`+/g;
 const FENCE_LINE_REGEX = /^\s*([`~]{3,})(.*)$/;
 const PROPER_NOUN_EXCEPTIONS = new Set(["the", "a", "an"]);
@@ -173,7 +180,38 @@ function resolveClassName(
 	isPhraseConjunction: boolean,
 	settings: FocusFadeSettings
 ): string | null {
-	// Skip non-ASCII words to avoid mis-highlighting Japanese text.
+	if (isJapaneseWord(raw)) {
+		if (!settings.syntaxHighlightJapanese) {
+			return null;
+		}
+
+		if (settings.syntaxHighlightConjunctions && isJapaneseConjunction(raw)) {
+			return "syntax-conjunction";
+		}
+
+		if (settings.syntaxHighlightWeakVerbs && isJapaneseWeakVerb(raw)) {
+			return "syntax-weak-verb";
+		}
+
+		if (settings.syntaxHighlightAdverbs && isJapaneseAdverb(raw)) {
+			return "syntax-adverb";
+		}
+
+		if (settings.syntaxHighlightAdjectives && isJapaneseAdjective(raw)) {
+			return "syntax-adjective";
+		}
+
+		if (settings.syntaxHighlightVerbs && isJapaneseVerb(raw)) {
+			return "syntax-verb";
+		}
+
+		if (settings.syntaxHighlightNouns && isJapaneseNoun(raw)) {
+			return "syntax-noun";
+		}
+
+		return null;
+	}
+
 	if (!isAsciiWord(raw)) {
 		return null;
 	}
@@ -307,6 +345,10 @@ function isAsciiWord(value: string): boolean {
 
 function isProperNoun(value: string): boolean {
 	return /^[A-Z]/.test(value);
+}
+
+function isJapaneseWord(value: string): boolean {
+	return /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(value);
 }
 
 function isFenceLine(text: string): boolean {

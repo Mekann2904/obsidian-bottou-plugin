@@ -171,6 +171,72 @@ const ADJECTIVE_EXCEPTIONS = new Set([
 	"supply",
 ]);
 
+const JP_CONJUNCTIONS = new Set([
+	"しかし",
+	"けれど",
+	"けれども",
+	"だが",
+	"ただ",
+	"そして",
+	"それで",
+	"だから",
+	"なので",
+	"また",
+	"さらに",
+	"つまり",
+	"一方",
+	"ところが",
+	"ちなみに",
+	"なお",
+]);
+
+const JP_ADVERBS = new Set([
+	"とても",
+	"かなり",
+	"すごく",
+	"だいぶ",
+	"すぐに",
+	"すでに",
+	"やはり",
+	"やっぱり",
+	"ほとんど",
+	"まったく",
+	"すこし",
+	"少し",
+	"たいてい",
+	"たぶん",
+	"おそらく",
+	"きっと",
+	"ぜひ",
+]);
+
+const JP_WEAK_VERBS = new Set([
+	"する",
+	"した",
+	"して",
+	"している",
+	"してる",
+	"なる",
+	"なった",
+	"なって",
+	"ある",
+	"あった",
+	"いて",
+	"いる",
+	"いた",
+	"です",
+	"でした",
+	"だ",
+	"だった",
+	"である",
+	"できます",
+	"できる",
+	"できた",
+	"できて",
+	"ます",
+	"ました",
+]);
+
 export function isConjunctionWord(word: string): boolean {
 	return (
 		COORDINATING_CONJUNCTIONS.has(word) ||
@@ -221,4 +287,40 @@ export function isNoun(word: string, previousWord: string | null): boolean {
 	}
 
 	return false;
+}
+
+export function isJapaneseConjunction(word: string): boolean {
+	return JP_CONJUNCTIONS.has(word);
+}
+
+export function isJapaneseAdverb(word: string): boolean {
+	return JP_ADVERBS.has(word) || word.endsWith("的に");
+}
+
+export function isJapaneseWeakVerb(word: string): boolean {
+	if (JP_WEAK_VERBS.has(word)) {
+		return true;
+	}
+
+	return word.endsWith("です") || word.endsWith("でした");
+}
+
+export function isJapaneseAdjective(word: string): boolean {
+	if (word.endsWith("的") || word.endsWith("的な")) {
+		return true;
+	}
+
+	return word.length > 1 && word.endsWith("い");
+}
+
+export function isJapaneseVerb(word: string): boolean {
+	if (word.endsWith("する") || word.endsWith("した") || word.endsWith("して")) {
+		return true;
+	}
+
+	return /[うくすつむぶぬぐる]$/.test(word);
+}
+
+export function isJapaneseNoun(word: string): boolean {
+	return /[\u4e00-\u9fff\u30a0-\u30ff]/.test(word);
 }
