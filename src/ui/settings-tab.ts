@@ -117,21 +117,31 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		containerEl.createEl("h2", { text: "Syntax Highlight" });
+		containerEl.createEl("h2", { text: "Syntax Highlight（実験的）" });
 
 		new Setting(containerEl)
 			.setName("Syntax Highlight を有効にする")
-			.setDesc("日本語（MeCab）だけ色分けします。")
+			.setDesc("実験的機能です。日本語（MeCab）だけ色分けします。")
 			.addToggle((toggle) =>
 				toggle
 					.setValue(this.plugin.settings.syntaxHighlightEnabled)
 					.onChange(async (value) => {
 						this.plugin.settings.syntaxHighlightEnabled = value;
 						await this.plugin.saveSettings();
+						this.display();
 					})
 			);
 
-		new Setting(containerEl)
+		// Related syntax settings stay collapsed when highlight is disabled.
+		const syntaxDetails = containerEl.createEl("details", {
+			cls: "focus-fade-syntax-details",
+		});
+		syntaxDetails.open = this.plugin.settings.syntaxHighlightEnabled;
+		syntaxDetails.createEl("summary", { text: "詳細設定" });
+
+		const syntaxContainer = syntaxDetails.createDiv();
+
+		new Setting(syntaxContainer)
 			.setName("形容詞をハイライト")
 			.setDesc("形容詞を色分けします。")
 			.addToggle((toggle) =>
@@ -143,7 +153,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
+		new Setting(syntaxContainer)
 			.setName("副詞をハイライト")
 			.setDesc("副詞を色分けします。")
 			.addToggle((toggle) =>
@@ -155,7 +165,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
+		new Setting(syntaxContainer)
 			.setName("名詞をハイライト")
 			.setDesc("名詞を色分けします。")
 			.addToggle((toggle) =>
@@ -167,7 +177,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
+		new Setting(syntaxContainer)
 			.setName("動詞をハイライト")
 			.setDesc("動詞を色分けします。")
 			.addToggle((toggle) =>
@@ -179,7 +189,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
+		new Setting(syntaxContainer)
 			.setName("接続詞をハイライト")
 			.setDesc("接続詞を色分けします。")
 			.addToggle((toggle) =>
@@ -191,7 +201,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
+		new Setting(syntaxContainer)
 			.setName("弱い動詞をハイライト")
 			.setDesc("be 動詞や have/do などを色分けします。")
 			.addToggle((toggle) =>
@@ -203,7 +213,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					})
 			);
 
-		new Setting(containerEl)
+		new Setting(syntaxContainer)
 			.setName("日本語を判定")
 			.setDesc("MeCab を使って日本語を判定します。")
 			.addToggle((toggle) =>
@@ -216,7 +226,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		if (this.plugin.settings.syntaxHighlightJapanese) {
-			new Setting(containerEl)
+			new Setting(syntaxContainer)
 				.setName("MeCab 実行パス")
 				.setDesc("空なら mecab を使います。mecabu は非推奨です。")
 				.addText((text) =>
@@ -229,7 +239,7 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 						})
 				);
 
-			new Setting(containerEl)
+			new Setting(syntaxContainer)
 				.setName("MeCab 辞書パス")
 				.setDesc("辞書フォルダのパスです。sys.dic でも可。")
 				.addText((text) =>

@@ -7,12 +7,22 @@
 	--focus-fade-dim-opacity: 0.4;
 	--focus-fade-dim-opacity-weak: 0.7;
 	--focus-fade-transition-ms: 120ms;
-	--syntax-adjective-color: #5aa469;
-	--syntax-adverb-color: #d77a33;
-	--syntax-noun-color: #3d7dd8;
-	--syntax-verb-color: #e05d5d;
-	--syntax-conjunction-color: #9c6ad6;
-	--syntax-weak-verb-color: #c97a1f;
+	--syntax-adjective-color: #1a6b3f;
+	--syntax-adverb-color: #b15b12;
+	--syntax-noun-color: #1457b8;
+	--syntax-verb-color: #c0354e;
+	--syntax-conjunction-color: #5f39b5;
+	--syntax-weak-verb-color: #6b6f7a;
+}
+
+/* Theme-specific palette tuned for contrast and readability. */
+.theme-dark {
+	--syntax-adjective-color: #7bdc9d;
+	--syntax-adverb-color: #f3b562;
+	--syntax-noun-color: #82c7ff;
+	--syntax-verb-color: #ff7b85;
+	--syntax-conjunction-color: #c9a6ff;
+	--syntax-weak-verb-color: #9aa4b2;
 }
 
 .cm-content .focus-fade-dim,
