@@ -15,7 +15,6 @@ import type { FocusFadeSettings } from "../settings";
 import type { SettingsBus } from "../utils/settings-bus";
 import {
 	getActiveRanges,
-	getDimRangesForVisibleRange,
 	mergeRanges,
 } from "./ranges";
 import type { FocusRange } from "./types";
@@ -97,28 +96,39 @@ function buildDecorations(
 
 	const dimClass =
 		hasSelection && settings.selectionBehavior === "weaken"
-			? "focus-fade-dim-weak"
-			: "focus-fade-dim";
+			? "focus-fade-dim-line-weak"
+			: "focus-fade-dim-line";
 
 	const builder = new RangeSetBuilder<Decoration>();
+	const decoratedLines = new Set<number>();
 
-	// Apply dimming only inside visible ranges to keep updates fast.
+	// Apply dimming line-by-line so widgets (math/images) are affected too.
 	for (const range of view.visibleRanges) {
-		const dimRanges = getDimRangesForVisibleRange(
-			range.from,
-			range.to,
-			activeRanges
-		);
+		let line = view.state.doc.lineAt(range.from);
 
-		for (const dimRange of dimRanges) {
-			if (dimRange.from === dimRange.to) {
-				continue;
+		while (true) {
+			if (!decoratedLines.has(line.number)) {
+				if (lineOverlapsActive(line.from, line.to, activeRanges)) {
+					builder.add(
+						line.from,
+						line.from,
+						Decoration.line({ class: "focus-fade-active-line" })
+					);
+				} else {
+					builder.add(
+						line.from,
+						line.from,
+						Decoration.line({ class: dimClass })
+					);
+				}
+				decoratedLines.add(line.number);
 			}
-			builder.add(
-				dimRange.from,
-				dimRange.to,
-				Decoration.mark({ class: dimClass })
-			);
+
+			if (line.to >= range.to || line.number >= view.state.doc.lines) {
+				break;
+			}
+
+			line = view.state.doc.line(line.number + 1);
 		}
 	}
 
@@ -145,4 +155,21 @@ function resolveActiveRanges(
 
 	const cursors = selectionRanges.map((range) => range.head);
 	return getActiveRanges(view.state, cursors, settings);
+}
+
+function lineOverlapsActive(
+	lineFrom: number,
+	lineTo: number,
+	activeRanges: FocusRange[]
+): boolean {
+	for (const range of activeRanges) {
+		if (range.to < lineFrom) {
+			continue;
+		}
+		if (range.from > lineTo) {
+			return false;
+		}
+		return true;
+	}
+	return false;
 }

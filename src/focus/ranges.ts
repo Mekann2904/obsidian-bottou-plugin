@@ -10,12 +10,24 @@ import type { FocusFadeSettings } from "../settings";
 import type { FocusRange } from "./types";
 
 const LIST_ITEM_REGEX = /^(\s*)(?:[-+*]|\d+[.)])\s+/;
+const MATH_BLOCK_FENCE = "$$";
 const PARAGRAPH_NODES = new Set(["Paragraph"]);
 const LIST_CONTAINER_NODES = new Set([
 	"OrderedList",
 	"BulletList",
 	"List",
 	"TaskList",
+]);
+const INLINE_FALLBACK_NODES = new Set([
+	"InlineMath",
+	"InlineMathDollar",
+	"Math",
+	"Image",
+	"ImageLink",
+	"Embed",
+	"WikiLink",
+	"Link",
+	"URL",
 ]);
 const BLOCK_NODES = new Set([
 	"ATXHeading",
@@ -28,6 +40,15 @@ const BLOCK_NODES = new Set([
 	"TaskListItem",
 	"FencedCode",
 	"CodeBlock",
+	"MathBlock",
+	"DisplayMath",
+	"DisplayMathDollar",
+	"Math",
+	"InlineMath",
+	"InlineMathDollar",
+	"Image",
+	"ImageLink",
+	"Embed",
 	"HorizontalRule",
 	"Table",
 	"TableRow",
@@ -120,6 +141,11 @@ function getMarkdownParagraphRange(
 	state: EditorState,
 	pos: number
 ): FocusRange | null {
+	const mathBlock = getMathBlockRangeFromText(state.doc, pos);
+	if (mathBlock) {
+		return mathBlock;
+	}
+
 	const textList = getListBlockRangeFromText(state.doc, pos);
 	if (textList) {
 		return textList;
@@ -137,6 +163,11 @@ function getMarkdownParagraphRange(
 	const paragraph = findNearestNodeRange(state, pos, PARAGRAPH_NODES);
 	if (paragraph) {
 		return paragraph;
+	}
+
+	const inlineFallback = findNearestNodeRange(state, pos, INLINE_FALLBACK_NODES);
+	if (inlineFallback) {
+		return getLineRange(state.doc, pos);
 	}
 
 	const block = findNearestNodeRange(state, pos, BLOCK_NODES);
@@ -178,6 +209,11 @@ function expandRangeByLines(
 	const expandedEnd = doc.line(endNumber);
 
 	return { from: expandedStart.from, to: expandedEnd.to };
+}
+
+function getLineRange(doc: Text, pos: number): FocusRange {
+	const line = doc.lineAt(pos);
+	return { from: line.from, to: line.to };
 }
 
 function getListBlockRangeFromText(doc: Text, pos: number): FocusRange | null {
@@ -254,6 +290,53 @@ function getListBlockRangeFromText(doc: Text, pos: number): FocusRange | null {
 	const end = doc.line(endLineNumber);
 
 	return { from: start.from, to: end.to };
+}
+
+function getMathBlockRangeFromText(doc: Text, pos: number): FocusRange | null {
+	const currentLine = doc.lineAt(pos);
+	if (isBlank(currentLine.text)) {
+		return null;
+	}
+
+	let startLineNumber: number | null = null;
+	let endLineNumber: number | null = null;
+
+	for (let number = currentLine.number; number >= 1; number -= 1) {
+		const line = doc.line(number);
+		if (isMathFenceLine(line.text)) {
+			startLineNumber = number;
+			break;
+		}
+	}
+
+	if (startLineNumber === null) {
+		return null;
+	}
+
+	for (let number = currentLine.number; number <= doc.lines; number += 1) {
+		const line = doc.line(number);
+		if (isMathFenceLine(line.text)) {
+			endLineNumber = number;
+			break;
+		}
+	}
+
+	if (endLineNumber === null || endLineNumber < startLineNumber) {
+		return null;
+	}
+
+	const start = doc.line(startLineNumber);
+	const end = doc.line(endLineNumber);
+
+	if (currentLine.number < startLineNumber || currentLine.number > endLineNumber) {
+		return null;
+	}
+
+	return { from: start.from, to: end.to };
+}
+
+function isMathFenceLine(text: string): boolean {
+	return text.trim() === MATH_BLOCK_FENCE;
 }
 
 function findListAnchorLine(
