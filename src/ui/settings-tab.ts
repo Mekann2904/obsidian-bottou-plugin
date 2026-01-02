@@ -33,21 +33,6 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("フォーカス対象")
-			.setDesc("強調する単位を選びます。")
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("sentence", "文")
-					.addOption("paragraph", "段落")
-					.addOption("line", "行")
-					.setValue(this.plugin.settings.target)
-					.onChange(async (value) => {
-						this.plugin.settings.target = value as typeof this.plugin.settings.target;
-						await this.plugin.saveSettings();
-					})
-			);
-
-		new Setting(containerEl)
 			.setName("減光の強さ")
 			.setDesc("非アクティブ部分の暗さです。")
 			.addSlider((slider) =>
@@ -128,18 +113,6 @@ export class FocusFadeSettingTab extends PluginSettingTab {
 					.setDynamicTooltip()
 					.onChange(async (value) => {
 						this.plugin.settings.transitionMs = value;
-						await this.plugin.saveSettings();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName("Markdown 準拠のフォーカス")
-			.setDesc("構文ブロック単位でフォーカス範囲を決めます。")
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.markdownAware)
-					.onChange(async (value) => {
-						this.plugin.settings.markdownAware = value;
 						await this.plugin.saveSettings();
 					})
 			);

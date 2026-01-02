@@ -3,16 +3,12 @@
 // It exists to keep configuration separate from UI and logic.
 // Related files: src/main.ts, src/ui/settings-tab.ts, src/focus/extension.ts
 
-export type FocusTarget = "sentence" | "paragraph" | "line";
-
 export type SelectionBehavior = "pause" | "weaken" | "keep";
 
 export interface FocusFadeSettings {
 	enabled: boolean;
-	target: FocusTarget;
 	dimStrength: number;
 	contextLines: number;
-	markdownAware: boolean;
 	selectionBehavior: SelectionBehavior;
 	selectionDimStrength: number;
 	applyToInactivePanes: boolean;
@@ -21,10 +17,8 @@ export interface FocusFadeSettings {
 
 export const DEFAULT_SETTINGS: FocusFadeSettings = {
 	enabled: false,
-	target: "sentence",
 	dimStrength: 60,
 	contextLines: 0,
-	markdownAware: true,
 	selectionBehavior: "weaken",
 	selectionDimStrength: 30,
 	applyToInactivePanes: false,
