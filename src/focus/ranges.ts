@@ -11,7 +11,10 @@ import type { FocusRange } from "./types";
 
 const LIST_ITEM_REGEX = /^(\s*)(?:[-+*]|\d+[.)])\s+/;
 const MATH_BLOCK_FENCE = "$$";
+// Markdown fence line with optional info string.
+const FENCE_LINE_REGEX = /^\s*([`~]{3,})(.*)$/;
 const PARAGRAPH_NODES = new Set(["Paragraph"]);
+const CODE_BLOCK_NODES = new Set(["FencedCode", "CodeBlock"]);
 const LIST_CONTAINER_NODES = new Set([
 	"OrderedList",
 	"BulletList",
@@ -141,6 +144,19 @@ function getMarkdownParagraphRange(
 	state: EditorState,
 	pos: number
 ): FocusRange | null {
+	const fencedCode = getFencedCodeBlockRangeFromText(state.doc, pos);
+	if (fencedCode) {
+		return fencedCode;
+	}
+
+	// Prefer fenced code blocks to avoid list/math false positives inside code.
+	const codeBlock = findNearestNodeRange(state, pos, CODE_BLOCK_NODES, {
+		preferOuter: true,
+	});
+	if (codeBlock) {
+		return codeBlock;
+	}
+
 	const mathBlock = getMathBlockRangeFromText(state.doc, pos);
 	if (mathBlock) {
 		return mathBlock;
@@ -177,10 +193,14 @@ function getMarkdownParagraphRange(
 function findNearestNodeRange(
 	state: EditorState,
 	pos: number,
-	nodeNames: Set<string>
+	nodeNames: Set<string>,
+	options?: { preferOuter?: boolean }
 ): FocusRange | null {
 	const tree = syntaxTree(state);
-	let node: SyntaxNode | null = tree.resolveInner(pos, -1);
+	// Prefer outer Markdown nodes when inner languages (like code fences) are active.
+	let node: SyntaxNode | null = options?.preferOuter
+		? tree.resolve(pos, -1)
+		: tree.resolveInner(pos, -1);
 
 	while (node) {
 		if (nodeNames.has(node.name)) {
@@ -209,6 +229,22 @@ function expandRangeByLines(
 	const expandedEnd = doc.line(endNumber);
 
 	return { from: expandedStart.from, to: expandedEnd.to };
+}
+
+export function expandRangesByLines(
+	doc: Text,
+	ranges: FocusRange[],
+	contextLines: number
+): FocusRange[] {
+	if (contextLines <= 0) {
+		return ranges;
+	}
+
+	const expanded = ranges.map((range) =>
+		expandRangeByLines(doc, range, contextLines)
+	);
+
+	return mergeRanges(expanded);
 }
 
 function getLineRange(doc: Text, pos: number): FocusRange {
@@ -333,6 +369,115 @@ function getMathBlockRangeFromText(doc: Text, pos: number): FocusRange | null {
 	}
 
 	return { from: start.from, to: end.to };
+}
+
+function getFencedCodeBlockRangeFromText(
+	doc: Text,
+	pos: number
+): FocusRange | null {
+	// Text-based fallback so blank lines inside fences stay in the same block.
+	const currentLine = doc.lineAt(pos);
+	const currentFence = parseFenceLine(currentLine.text);
+	const openFence = findOpenFenceBeforeLine(doc, currentLine.number);
+
+	if (currentFence) {
+		if (openFence && isMatchingFence(currentFence, openFence)) {
+			const start = doc.line(openFence.lineNumber);
+			const end = doc.line(currentLine.number);
+			return { from: start.from, to: end.to };
+		}
+
+		const endLineNumber =
+			findFenceClosingLine(doc, currentLine.number, currentFence) ??
+			doc.lines;
+		const start = doc.line(currentLine.number);
+		const end = doc.line(endLineNumber);
+		return { from: start.from, to: end.to };
+	}
+
+	if (!openFence) {
+		return null;
+	}
+
+	const endLineNumber =
+		findFenceClosingLine(doc, openFence.lineNumber, openFence) ?? doc.lines;
+	const start = doc.line(openFence.lineNumber);
+	const end = doc.line(endLineNumber);
+	return { from: start.from, to: end.to };
+}
+
+function findOpenFenceBeforeLine(
+	doc: Text,
+	lineNumber: number
+): { lineNumber: number; fenceChar: string; length: number } | null {
+	// Walk from top to keep fence state consistent with Markdown rules.
+	let openFence: { lineNumber: number; fenceChar: string; length: number } | null =
+		null;
+
+	for (let number = 1; number < lineNumber; number += 1) {
+		const line = doc.line(number);
+		const match = parseFenceLine(line.text);
+		if (!match) {
+			continue;
+		}
+
+		if (!openFence) {
+			openFence = { lineNumber: number, ...match };
+			continue;
+		}
+
+		if (isMatchingFence(match, openFence)) {
+			openFence = null;
+		}
+	}
+
+	return openFence;
+}
+
+function findFenceClosingLine(
+	doc: Text,
+	startLineNumber: number,
+	startFence: { fenceChar: string; length: number }
+): number | null {
+	for (let number = startLineNumber + 1; number <= doc.lines; number += 1) {
+		const line = doc.line(number);
+		const match = parseFenceLine(line.text);
+		if (!match) {
+			continue;
+		}
+
+		if (isMatchingFence(match, startFence)) {
+			return number;
+		}
+	}
+
+	return null;
+}
+
+function isMatchingFence(
+	closingFence: { fenceChar: string; length: number },
+	openFence: { fenceChar: string; length: number }
+): boolean {
+	return (
+		closingFence.fenceChar === openFence.fenceChar &&
+		closingFence.length >= openFence.length
+	);
+}
+
+function parseFenceLine(
+	text: string
+): { fenceChar: string; length: number } | null {
+	const match = text.match(FENCE_LINE_REGEX);
+	if (!match) {
+		return null;
+	}
+
+	const fence = match[1];
+	if (!fence) {
+		return null;
+	}
+
+	return { fenceChar: fence[0] ?? "", length: fence.length };
 }
 
 function isMathFenceLine(text: string): boolean {

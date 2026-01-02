@@ -16,6 +16,7 @@ import type { SettingsBus } from "../utils/settings-bus";
 import {
 	getActiveRanges,
 	mergeRanges,
+	expandRangesByLines,
 } from "./ranges";
 import type { FocusRange } from "./types";
 
@@ -145,12 +146,19 @@ function resolveActiveRanges(
 		hasSelection && settings.selectionBehavior === "weaken";
 
 	if (useSelectionAsActive) {
-		return mergeRanges(
+		const merged = mergeRanges(
 			selectionRanges.map((range) => ({
 				from: range.from,
 				to: range.to,
 			}))
 		);
+
+		const contextLines = Math.max(0, Math.floor(settings.contextLines));
+		if (contextLines === 0) {
+			return merged;
+		}
+
+		return expandRangesByLines(view.state.doc, merged, contextLines);
 	}
 
 	const cursors = selectionRanges.map((range) => range.head);
